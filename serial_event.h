@@ -2,11 +2,11 @@
 
 String palavra;
 String dado;
-String palavra_3;
+String palavra_2;
 
 boolean novaPalavra = false;
 boolean novoDado = false;
-boolean nova_palavra_3 = false;
+boolean nova_palavra_2 = false;
 
 //leitura da serial
 void serialEvent() {
@@ -27,16 +27,20 @@ void serialEvent() {
 void serial2Event() {
   // captura os caracteres da palavra serial2
   while (Serial2.available()) {
+    //Serial.println(palavra_2);
+    delay(1);  //por alguma razão o arduino perde caracteres da serial se não houver esse delay
     char inChar2 = (char)Serial2.read();
+    palavra_2 += inChar2;
     // identifica o fim da palavra
+    //Serial.println(palavra_2);
     if (inChar2 == '&') {
-      novoDado = true;
+      nova_palavra_2 = true;
       break;
     }
-    dado += inChar2;
   }
+}
 
-}void serial1Event() {//utilizado como substituto do serial 2 na placa protótipo
+void serial1Event() {  //utilizado como substituto do serial 2 na placa protótipo
   // captura os caracteres da palavra serial1
   while (Serial1.available()) {
     char inChar1 = (char)Serial1.read();
@@ -49,19 +53,16 @@ void serial2Event() {
   }
 }
 
-//leitura da serial
-void serial3Event() {
+//leitura da serial 3
+void serialEvent3() {
   // captura os caracteres da palavra serial3
   while (Serial3.available()) {
-    //Serial.println(palavra_3);
-    delay(1); //por alguma razão o arduino perde caracteres da serial se não houver esse delay
     char inChar3 = (char)Serial3.read();
-    palavra_3 += inChar3;
     // identifica o fim da palavra
-    //Serial.println(palavra_3);
     if (inChar3 == '&') {
-      nova_palavra_3 = true;
+      novoDado = true;
       break;
     }
+    dado += inChar3;
   }
 }
