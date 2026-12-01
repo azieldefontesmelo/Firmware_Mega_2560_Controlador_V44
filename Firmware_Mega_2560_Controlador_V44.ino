@@ -71,13 +71,14 @@
 //****************************************************
 // pinos LED estimulacao
 #define selecao_led 33      // lig/des LED
-#define liga_desliga_led 7  // lig/des LED
+//#define liga_desliga_led 7  // lig/des LED
 #define Aled 3              // corrente (MSB)
 #define Bled 5              // corrente (LSB)
 //****************************************************
 
 #include "exibir_lcd.h"    //tem imbutido todas as funções que escrevem algo na tela
-#include "serial_event.h"  //tem a função que lê a porta serial
+#include "serial_event.h"  //tem as funções que leem a porta serial
+#include "perifericos_spi.h"
 //#include <TimerThree.h>
 
 
@@ -275,13 +276,13 @@ void setup() {
   //==========================
   //Prepara os pinos de configuração do led
   //codigo A=0 e B=0 (corente 25%)
-  pinMode(liga_desliga_led, OUTPUT);
+  //pinMode(liga_desliga_led, OUTPUT);
   pinMode(selecao_led, OUTPUT);
   pinMode(Aled, OUTPUT);
   pinMode(Bled, OUTPUT);
   //digitalWrite(Aled, LOW);              // cogido A = 0
   //digitalWrite(Bled, LOW);              // cogido B = 0
-  digitalWrite(liga_desliga_led, LOW);  // desliga led
+  //digitalWrite(liga_desliga_led, LOW);  // desliga led
   digitalWrite(selecao_led, LOW);       // seleciona led de leitura
   //==========================
   //Descarte de qualque dosímetro que por ventura esteja dentro do módulo de leitura
@@ -325,6 +326,7 @@ void setup() {
   delay(100);
   Serial3.print("stop&");         //para o contador se por algum motivo ele estiver contando e também limpa qualquer ruído que tenha chegado nele
   Serial.print("#L1%I0000000&");  //liberar botão start do supervisório
+  desliga_led();
 }
 
 void loop() {
@@ -353,6 +355,7 @@ void loop() {
           exibir_waiting_connect();
         }
       }
+
       //tratamento do acionamento do botão
       if (flag_botao) {
         if (flag_botao_habilitado) {
@@ -368,7 +371,6 @@ void loop() {
         }
         flag_botao = false;
       }
-
 
       //tratamento de palavras na serial
       if (flag_p_iniciar_modo_zerar) {  //"#S1%C1011&"
@@ -734,9 +736,9 @@ void loop() {
       delay(500);  //tempo necessário para ter certeza da estabilização da troca do zeramento para led de leitura
       time_out_mod_contador = millis();
       liga_led();
-      delay(1);
+      //delay(1);
       Serial3.print("start&");
-      delay(1);
+      //delay(1);
       Serial1.print("start&");  //placa protótipo usa a serial 1 e não a serial 2
       Serial.print("start&");
       break;
@@ -753,8 +755,8 @@ void loop() {
             iled_leitura += analogRead(A1);
           } else {
             exibirDadosHP10(dado);  //reporta os dados ao supervisório
-            exibir_corrente_LED_leit(iled_leitura);
-            exibir_densidade_pot_LED_leit(dens_pot_led_leitura);
+            exibir_corrente_LED_leit(lerADC(2, 3));
+            exibir_densidade_pot_LED_leit(lerADC(2, 2));
           }
           canal++;
         } else {
@@ -1207,31 +1209,11 @@ void loop() {
 }
 //==================================================================
 void liga_led() {
-   SPI.begin();  // Set pins as outputs for SPI hardware.
-  //  // take the CS pin low to select the chip:
-  digitalWrite(CS_LED, LOW);
-  //  send in the address and value via SPI:
-  SPI.transfer(B00010001);
-  // write out the value
-  SPI.transfer(1023);
-  // take the CS pin high to de-select the chip:
-  digitalWrite(CS_LED, HIGH);
-  SPI.endTransaction();
-  //Serial.println("enviou o comando para o potdig");
+  configurarPotI(MCP41010_desligado);
 }
 //==================================================================
 void desliga_led() {
-   SPI.begin();  // Set pins as outputs for SPI hardware.
-  //  // take the CS pin low to select the chip:
-  digitalWrite(CS_LED, LOW);
-  //  send in the address and value via SPI:
-  SPI.transfer(B00010001);
-  // write out the value
-  SPI.transfer(1023);
-  // take the CS pin high to de-select the chip:
-  digitalWrite(CS_LED, HIGH);
-  SPI.endTransaction();
-  //Serial.println("enviou o comando para o potdig");
+  configurarPotI(MCP41010_ligado);
 }
 //==================================================================
 void exibirDadosHP10(String dado) {
@@ -1283,6 +1265,7 @@ void exibirDadosHP10(String dado) {
         liga_led();
       }
     }*/
+    
     desliga_led();
     Serial3.print("stop&");
     Serial1.print("stop&");  //placa protótipo
