@@ -24,23 +24,24 @@ void serialEvent() {
 }
 
 //leitura da serial
-void serial2Event() {
+void serialEvent2() {
   // captura os caracteres da palavra serial2
   while (Serial2.available()) {
     //Serial.println(palavra_2);
     delay(1);  //por alguma razão o arduino perde caracteres da serial se não houver esse delay
     char inChar2 = (char)Serial2.read();
     palavra_2 += inChar2;
+      //Serial.println(palavra_2);
     // identifica o fim da palavra
-    //Serial.println(palavra_2);
     if (inChar2 == '&') {
+      //Serial.println(palavra_2);
       nova_palavra_2 = true;
       break;
     }
   }
 }
 
-void serial1Event() {  //utilizado como substituto do serial 2 na placa protótipo
+void serialEvent1() {  //utilizado como substituto do serial 2 na placa protótipo
   // captura os caracteres da palavra serial1
   while (Serial1.available()) {
     char inChar1 = (char)Serial1.read();

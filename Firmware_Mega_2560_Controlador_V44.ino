@@ -70,10 +70,10 @@
 
 //****************************************************
 // pinos LED estimulacao
-#define selecao_led 33      // lig/des LED
+#define selecao_led 33  // lig/des LED
 //#define liga_desliga_led 7  // lig/des LED
-#define Aled 3              // corrente (MSB)
-#define Bled 5              // corrente (LSB)
+#define Aled 3  // corrente (MSB)
+#define Bled 5  // corrente (LSB)
 //****************************************************
 
 #include "exibir_lcd.h"    //tem imbutido todas as funções que escrevem algo na tela
@@ -231,7 +231,8 @@ int contador_time_out_mod_motor = 0;
 
 
 void setup() {
-
+  palavra_2.reserve(16);
+  palavra_2 = "";
   dado.reserve(16);
   dado = "";
   Serial.begin(115200);   //comunicação com PC
@@ -259,10 +260,10 @@ void setup() {
   pinMode(CS_LED, OUTPUT);
   pinMode(CS_ADC, OUTPUT);
   pinMode(CS_ADC_1, OUTPUT);
-  
-  digitalWrite(CS_PMT, HIGH);  // desliga led
-  digitalWrite(CS_LED, HIGH);  // desliga led
-  digitalWrite(CS_ADC, HIGH);  // desliga led
+
+  digitalWrite(CS_PMT, HIGH);    // desliga led
+  digitalWrite(CS_LED, HIGH);    // desliga led
+  digitalWrite(CS_ADC, HIGH);    // desliga led
   digitalWrite(CS_ADC_1, HIGH);  // desliga led
 
   SPI.begin();  // Set pins as outputs for SPI hardware.
@@ -283,7 +284,7 @@ void setup() {
   //digitalWrite(Aled, LOW);              // cogido A = 0
   //digitalWrite(Bled, LOW);              // cogido B = 0
   //digitalWrite(liga_desliga_led, LOW);  // desliga led
-  digitalWrite(selecao_led, LOW);       // seleciona led de leitura
+  digitalWrite(selecao_led, LOW);  // seleciona led de leitura
   //==========================
   //Descarte de qualque dosímetro que por ventura esteja dentro do módulo de leitura
   Serial2.print(descarte_n_ok);
@@ -341,6 +342,9 @@ void loop() {
   trata_botao();
 
   trata_palavra_motor();
+
+  //Serial.print(".");
+  //Serial.println(estado);
 
   switch (estado) {
     case 0:  //Standby
@@ -775,8 +779,7 @@ void loop() {
         }
         dado = "";
         novoDado = false;
-      }
-      else if (millis() - time_out_mod_contador > 10000) {
+      } else if (millis() - time_out_mod_contador > 10000) {
         Serial.println("timeout");
         Serial3.print("stop&");
         Serial1.print("stop&");  //placa protótiop usa a serial 1 para comunicar com o contador
@@ -797,19 +800,23 @@ void loop() {
         Serial3.print("stop&");
         Serial1.print("stop&");  //placa protótiop usa a serial 1 para comunicar com o contador
       }
+      //Serial.println("estado");
+      //Serial.println(estado);
+      //Serial.println(estado == 11);
       break;
-    case 11:  //Acionar o periférico motor para posicinar dosímetro para leitura HP007
+  }
+  switch (estado) {
+    case 11:
+      Serial.println("estado 11");
       Serial2.print(HP07);
       estado = 12;
       if (flag_sudo) {
         estado = 0;
         flag_sudo = false;
       }
-
       //-------------------------
       time_out_mod_motor = millis();
       //-------------------------
-
       break;
     case 12:  //esperar confirmação de posicionamento HP007
       if (f_p_falha_pos) {
@@ -830,8 +837,6 @@ void loop() {
           estado = 11;
         }
       }
-
-
       if (f_p_sucesso_pos) {
         contador_falhas_mec = 0;
         f_p_sucesso_pos = false;
@@ -968,6 +973,9 @@ void loop() {
       break;
     case 17:                     //Acionar os leds de zeramento (estado zeramento)
       zeramento_ou_leitura = 0;  //define que o led a ser ligado é o de zeramento
+      Serial.println("");
+      Serial.print("zerando, tempo: ");
+      Serial.println(tempo_zeramento);
       aplicarParametros();
 
       liga_led();
@@ -981,8 +989,11 @@ void loop() {
         estado = 19;
       } else {
         exibir_zerando();
-        delay(tempo_zeramento / 2);
-        delay(tempo_zeramento / 2);
+        Serial.println("zerando");
+        unsigned long metade_tempo_zeramento = tempo_zeramento*0.5;
+        Serial.println(metade_tempo_zeramento);
+        delay(metade_tempo_zeramento);
+        delay(metade_tempo_zeramento);
         desliga_led();
         exibir_zeramentofinalizado();
         estado = 6;
@@ -1265,7 +1276,7 @@ void exibirDadosHP10(String dado) {
         liga_led();
       }
     }*/
-    
+
     desliga_led();
     Serial3.print("stop&");
     Serial1.print("stop&");  //placa protótipo
@@ -1569,19 +1580,19 @@ void aplicarParametros() {
 }
 //==================================================================
 void seleciona_potencia_led(int pLED) {
-  if (pLED == 1) {            // corrente (10%)
+  if (pLED == 1) {  // corrente (10%)
     //digitalWrite(Aled, LOW);  // A = 0
     //digitalWrite(Bled, LOW);  // B = 0
   }
-  if (pLED == 2) {             // corrente (50%)
+  if (pLED == 2) {  // corrente (50%)
     //digitalWrite(Aled, HIGH);  // A = 0
     //digitalWrite(Bled, LOW);   // B = 1
   }
-  if (pLED == 3) {             // corrente (75%)
+  if (pLED == 3) {  // corrente (75%)
     //digitalWrite(Aled, LOW);   // A = 0
     //digitalWrite(Bled, HIGH);  // B = 1
   }
-  if (pLED == 4) {             // corrente (100%)
+  if (pLED == 4) {  // corrente (100%)
     //digitalWrite(Aled, HIGH);  // A = 1
     //digitalWrite(Bled, HIGH);  // B = 1
   }
@@ -1675,8 +1686,8 @@ void trata_botao() {
 //==================================================================
 void trata_palavra_motor() {
   if (nova_palavra_2) {
-    //Serial.println("");
-    //Serial.println(palavra_2);
+    Serial.println("");
+    Serial.println(palavra_2);
     if (palavra_2.equals(falha_motor_torre)) {
       f_mtr_torre_travado = true;
     }
