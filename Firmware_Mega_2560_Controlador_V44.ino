@@ -231,13 +231,15 @@ int contador_time_out_mod_motor = 0;
 
 
 void setup() {
+  palavra1.reserve(16);
+  palavra1 = "";
   palavra_2.reserve(16);
   palavra_2 = "";
   dado.reserve(16);
   dado = "";
   Serial.begin(115200);   //comunicação com PC
   Serial2.begin(115200);  //comunicação com o periférico motor
-  Serial1.begin(115200);  //comunicação com o periférico leitura na placa protótipo //leitor de código de barras
+  Serial1.begin(9600);  //comunicação com o periférico leitura na placa protótipo //leitor de código de barras
   Serial3.begin(115200);  //comunicação com o periférico leitura
 
   lcd.init();

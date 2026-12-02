@@ -3,6 +3,7 @@
 String palavra;
 String dado;
 String palavra_2;
+String palavra1;
 
 boolean novaPalavra = false;
 boolean novoDado = false;
@@ -45,12 +46,14 @@ void serialEvent1() {  //utilizado como substituto do serial 2 na placa protóti
   // captura os caracteres da palavra serial1
   while (Serial1.available()) {
     char inChar1 = (char)Serial1.read();
+    palavra1 += inChar1;
+    //Serial.print(palavra1);
     // identifica o fim da palavra
-    if (inChar1 == '&') {
-      novoDado = true;
+    if (inChar1 == '\n') {
+      Serial.print(palavra1);
+      palavra1 = "";
       break;
     }
-    dado += inChar1;
   }
 }
 
