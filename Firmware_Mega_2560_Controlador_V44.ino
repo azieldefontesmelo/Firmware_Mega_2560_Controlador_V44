@@ -56,9 +56,9 @@
 // volta para passo 3
 
 //Como usar os comandos para testes SIMPLES
-// autoteste -> escreva #S1%M3G3L03000P2Z03000Q4& e depois #S1%C0011&
-// Leitura led -> escreva #S1%M1G3L03000P4Z01000Q4& e depois #S1%SC1001&
-// Fazer zeramento -> escreva #S1%M3G3L60000P2Z03000Q4& e depois #S1%SC1011&
+// autoteste -> escreva #S1%M3G4L03000P2Z03000Q4& e depois #S1%C0011&
+// Leitura led -> escreva #S1%M1G4L03000P4Z01000Q4& e depois #S1%SC1001&
+// Fazer zeramento -> escreva #S1%M3G4L60000P2Z03000Q4& e depois #S1%SC1011&
 // Parar leitura #S1%C1010&
 
 #include <SPI.h>
@@ -231,6 +231,24 @@ int contador_time_out_mod_motor = 0;
 
 
 void setup() {
+
+  // Set pins as outputs for SPI hardware.
+  //********************************************
+  pinMode(CS_PMT, OUTPUT);
+  pinMode(CS_LED, OUTPUT);
+  pinMode(CS_ADC, OUTPUT);
+  pinMode(CS_ADC_1, OUTPUT);
+
+  digitalWrite(CS_PMT, HIGH);    // desliga led
+  digitalWrite(CS_LED, HIGH);    // desliga led
+  digitalWrite(CS_ADC, HIGH);    // desliga led
+  digitalWrite(CS_ADC_1, HIGH);  // desliga led
+
+  SPI.begin();
+  desliga_led();
+  definir_ganho_pmt(0);
+  //********************************************
+
   palavra1.reserve(16);
   palavra1 = "";
   palavra_2.reserve(16);
@@ -239,7 +257,7 @@ void setup() {
   dado = "";
   Serial.begin(115200);   //comunicação com PC
   Serial2.begin(115200);  //comunicação com o periférico motor
-  Serial1.begin(9600);  //comunicação com o periférico leitura na placa protótipo //leitor de código de barras
+  Serial1.begin(9600);    //comunicação com o periférico leitura na placa protótipo //leitor de código de barras
   Serial3.begin(115200);  //comunicação com o periférico leitura
 
   lcd.init();
@@ -257,21 +275,6 @@ void setup() {
   lcd.createChar(6, lcd_custom_char_barra_de_progresso_4_linhas);
   lcd.createChar(7, lcd_custom_char_barra_de_progresso_5_linhas);
   lcd.home();
-
-  pinMode(CS_PMT, OUTPUT);
-  pinMode(CS_LED, OUTPUT);
-  pinMode(CS_ADC, OUTPUT);
-  pinMode(CS_ADC_1, OUTPUT);
-
-  digitalWrite(CS_PMT, HIGH);    // desliga led
-  digitalWrite(CS_LED, HIGH);    // desliga led
-  digitalWrite(CS_ADC, HIGH);    // desliga led
-  digitalWrite(CS_ADC_1, HIGH);  // desliga led
-
-  SPI.begin();  // Set pins as outputs for SPI hardware.
-  //********************************************
-  //definir_ganho_pmt(70); // melhor resultado
-  //********************************************
   //==========================
   //Prepara o pino do botão
   pinMode(2, INPUT_PULLUP);
@@ -329,7 +332,6 @@ void setup() {
   delay(100);
   Serial3.print("stop&");         //para o contador se por algum motivo ele estiver contando e também limpa qualquer ruído que tenha chegado nele
   Serial.print("#L1%I0000000&");  //liberar botão start do supervisório
-  desliga_led();
 }
 
 void loop() {
@@ -872,6 +874,7 @@ void loop() {
       zeramento_ou_leitura = 1;  //define que o led a ser ligado é o de leitura
       aplicarParametros();       //necessário no caso em que os parâmetros mudem entre a leitura hp10 e hp07
       delay(2000);
+      dado = "";
       liga_led();
       Serial3.print("start&");
       Serial1.print("start&");  //placa protótipo usa a serial 1
@@ -992,7 +995,7 @@ void loop() {
       } else {
         exibir_zerando();
         Serial.println("zerando");
-        unsigned long metade_tempo_zeramento = tempo_zeramento*0.5;
+        unsigned long metade_tempo_zeramento = tempo_zeramento * 0.5;
         Serial.println(metade_tempo_zeramento);
         delay(metade_tempo_zeramento);
         delay(metade_tempo_zeramento);
@@ -1222,11 +1225,24 @@ void loop() {
 }
 //==================================================================
 void liga_led() {
-  configurarPotI(MCP41010_desligado);
+  switch (potenciaLEDL) {
+    case 1:
+      configurarPotI(MCP41010_ligado_P1);
+      break;
+    case 2:
+      configurarPotI(MCP41010_ligado_P2);
+      break;
+    case 3:
+      configurarPotI(MCP41010_ligado_P3);
+      break;
+    case 4:
+      configurarPotI(MCP41010_ligado_P4);
+      break;
+  }
 }
 //==================================================================
 void desliga_led() {
-  configurarPotI(MCP41010_ligado);
+  configurarPotI(MCP41010_desligado);
 }
 //==================================================================
 void exibirDadosHP10(String dado) {
@@ -1550,17 +1566,20 @@ int calcula_ganho_pmt(char ganho) {
   //    Serial.print("Ganho: ");
   //    Serial.println(ganho);
   switch (ganho) {  // ganho da pmt
+    case '0':
+      return 45;
+      break;
     case '1':
       return 40;  //43 resultou em um ganho de 300 //50 resultou em multiplicador de 1224 vezes tudo isso a 10mSV
       break;
     case '2':
-      return 30;  //29 resultou em um fator de 10 vezes //31 resultou em um fator de 15 vezes  //34 resultou em multiplicador de 22 vezes      // 27 resultou em multiplicador x5 tudo isso a 10mSV
+      return 35;  //29 resultou em um fator de 10 vezes //31 resultou em um fator de 15 vezes  //34 resultou em multiplicador de 22 vezes      // 27 resultou em multiplicador x5 tudo isso a 10mSV
       break;
     case '3':
       return 15;  //15 : 0,99830V //14 : 1,00237V
       break;
-    case '0':
-      return 50;
+    case '4':
+      return 6;  //1.014V
       break;
   }
 }
@@ -1575,7 +1594,7 @@ void aplicarParametros() {
     pLED = potenciaLEDZ;
   }
   // selecao potencia do led (25%, 50%, 75% e 100%)
-  seleciona_potencia_led(pLED);
+  //seleciona_potencia_led(pLED); //apagar
 
   ganhoPmt = calcula_ganho_pmt(ganhoPmtAux);
   definir_ganho_pmt(ganhoPmt);  //define o ganho da pmt

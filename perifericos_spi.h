@@ -66,7 +66,10 @@ SPISettings mcpSPI(125000, MSBFIRST, SPI_MODE0);
 
 //#define MCP41010_desligado 0
 #define MCP41010_desligado MCP41010_SHUTDOWN
-#define MCP41010_ligado 174
+#define MCP41010_ligado_P4 174
+#define MCP41010_ligado_P3 MCP41010_SHUTDOWN
+#define MCP41010_ligado_P2 MCP41010_SHUTDOWN
+#define MCP41010_ligado_P1 MCP41010_SHUTDOWN
 
 // ==================================================
 // CONTROLE DO POTI
@@ -374,54 +377,6 @@ bool verificarADC(byte adc) {
   }
   else {
     return (mux == 0x38);
-  }
-}
-
-// ==================================================
-// RECEBER COMANDO START& PELA SERIAL
-// ==================================================
-
-void verificarSerial() {
-
-  while (Serial.available() > 0) {
-
-    char caractere = Serial.read();
-
-    if (indiceSerial < sizeof(bufferSerial) - 1) {
-
-      bufferSerial[indiceSerial++] = caractere;
-    }
-    else {
-
-      // Buffer cheio: reiniciar
-      indiceSerial = 0;
-    }
-
-    // O caractere '&' termina o comando
-    if (caractere == '&') {
-
-      bufferSerial[indiceSerial] = '\0';
-
-      if (strcmp(bufferSerial, "start&") == 0) {
-
-        if (!potIAtivo) {
-
-          configurarPotI(MCP41010_ligado);
-
-          potIAtivo = true;
-          tempoLigamentoPotI = millis();
-
-          Serial.println("POTI LIGADO - 3 segundos");
-        }
-        else {
-
-          Serial.println("POTI JA ESTA ATIVO");
-        }
-      }
-
-      // Reiniciar buffer
-      indiceSerial = 0;
-    }
   }
 }
 
